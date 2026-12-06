@@ -7,7 +7,8 @@ import tempfile
 from pathlib import Path
 
 
-FONT = "C\\:/Users/Joka/AppData/Local/Microsoft/Windows/Fonts/8bitOperatorPlus8-Bold.ttf"
+FONT_PATH = Path(__file__).resolve().parent / "fonts" / "8bitOperatorPlus8-Bold.ttf"
+FONT = FONT_PATH.as_posix().replace(":", r"\:")
 
 CROP = {
     "width": 768,
@@ -216,10 +217,12 @@ def extract_random_frames(video_path, temp_dir, count):
 
         run([
             "ffmpeg",
+            "-hide_banner", "-loglevel", "error",
             "-y",
             "-ss", str(timestamp),
             "-i", str(video_path),
             "-frames:v", "1",
+            "-update", "1",
             "-q:v", "2",
             str(output_path),
         ])
@@ -245,9 +248,12 @@ def make_thumbnails(video_path, game_name, run_time, output_dir, count, accent_c
 
             run([
                 "ffmpeg",
+                "-hide_banner", "-loglevel", "error",
                 "-y",
                 "-i", str(frame_path),
                 "-vf", vf,
+                "-frames:v", "1",
+                "-update", "1",
                 str(output_path),
             ])
 
@@ -297,7 +303,10 @@ def parse_args():
 
 def main():
     args = parse_args()
-    full_path = args.video if ":/" in args.video else f"C:/Users/Joka/Documents/{args.video}"
+    if not FONT_PATH.is_file():
+        raise FileNotFoundError(f"Font not found: {FONT_PATH}")
+
+    full_path = Path(args.video).expanduser().resolve()
     output_dir = Path(args.output_dir)
 
     make_thumbnails(
